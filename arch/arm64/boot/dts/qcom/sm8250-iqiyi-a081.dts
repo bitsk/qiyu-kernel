@@ -694,7 +694,8 @@
 			io-channel-names = "usbin_i", "usbin_v";
 			monitored-battery = <&a081_battery>;
 			power-supplies = <&pm8150b_typec>;
-			input-current-limit-microamp = <3000000>;
+			/* Sustained input with the panel, cameras and XR runtime active. */
+			input-current-limit-microamp = <2550000>;
 		};
 
 		a081_fg: fuel-gauge@4000 {
