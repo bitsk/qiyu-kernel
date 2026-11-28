@@ -1428,7 +1428,7 @@ static int ov7251_s_ctrl(struct v4l2_ctrl *ctrl)
 		break;
 	}
 
-	pm_runtime_put(ov7251->dev);
+	pm_runtime_put_autosuspend(ov7251->dev);
 
 	return ret;
 }
@@ -1768,7 +1768,7 @@ static int ov7251_s_stream(struct v4l2_subdev *subdev, int enable)
 		__v4l2_ctrl_grab(ov7251->gain, false);
 		__v4l2_ctrl_grab(ov7251->vblank, false);
 		__v4l2_ctrl_grab(ov7251->frame_sync, false);
-		pm_runtime_put(ov7251->dev);
+		pm_runtime_put_autosuspend(ov7251->dev);
 	}
 
 	mutex_unlock(&ov7251->lock);
