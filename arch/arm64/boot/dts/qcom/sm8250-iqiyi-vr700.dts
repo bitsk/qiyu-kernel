@@ -12,6 +12,9 @@
 #include "pm8150l.dtsi"
 #include "sm8250-iqiyi-vr700-cameras.dtsi"
 #include "sm8250-iqiyi-vr700-audio.dtsi"
+#include "sm8250-iqiyi-vr700-media.dtsi"
+#include "sm8250-iqiyi-vr700-connectivity.dtsi"
+#include "sm8250-iqiyi-vr700-power.dtsi"
 
 / {
 	model = "iQIYI VR700 / Qiyu DREAM Pro";

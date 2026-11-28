@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/* VR700 stock Venus uses PAS 9 and the SM8250 video reserved-memory region. */
+
+&venus {
+	firmware-name = "qcom/sm8250/iqiyi/vr700/venus.mdt";
+	status = "okay";
+};

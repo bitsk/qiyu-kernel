@@ -40,6 +40,10 @@ properties:
   vdddo-supply:
     description: Digital I/O voltage supply, 1.8 volts
 
+  power-domains:
+    maxItems: 1
+    description: Power domain containing the external input clock.
+
   enable-gpios:
     maxItems: 1
     description:
