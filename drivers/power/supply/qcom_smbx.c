@@ -1434,6 +1434,11 @@ static int smb_init_irq(struct smb_chip *chip, int *irq, const char *name,
 	return 0;
 }
 
+/* A081 factory SMB5 programs these source-select bits during probe. */
+static const struct smb_init_register a081_thermal_source = {
+	.addr = 0x670, .mask = BIT(7) | GENMASK(4, 0), .val = BIT(7),
+};
+
 static int smb5_save_config(struct smb_chip *chip)
 {
 	const struct smb_match_data *match = chip->match_data;
@@ -1444,16 +1449,19 @@ static int smb5_save_config(struct smb_chip *chip)
 	};
 	struct smb_init_register *snapshot;
 	unsigned int val;
+	bool a081 = of_machine_is_compatible("iqiyi,a081");
 	size_t count, i;
 	int rc;
 
-	count = match->init_seq_len + ARRAY_SIZE(limits);
+	count = match->init_seq_len + ARRAY_SIZE(limits) + a081;
 	snapshot = devm_kcalloc(chip->dev, count, sizeof(*snapshot), GFP_KERNEL);
 	if (!snapshot)
 		return -ENOMEM;
 
 	memcpy(snapshot, match->init_seq, match->init_seq_len * sizeof(*snapshot));
 	memcpy(snapshot + match->init_seq_len, limits, sizeof(limits));
+	if (a081)
+		snapshot[count - 1] = a081_thermal_source;
 	for (i = 0; i < count; i++) {
 		rc = regmap_read(chip->regmap, chip->base + snapshot[i].addr, &val);
 		if (rc)
@@ -1711,6 +1719,11 @@ static int smb_probe(struct platform_device *pdev)
 		return dev_err_probe(chip->dev, rc, "Couldn't set wake irq\n");
 
 	if (chip->gen == SMB5) {
+		if (of_machine_is_compatible("iqiyi,a081")) {
+			rc = smb_init_hw(chip, &a081_thermal_source, 1);
+			if (rc)
+				return rc;
+		}
 		rc = smb5_start_charging(chip);
 		if (rc)
 			return dev_err_probe(chip->dev, rc, "could not start charging\n");
