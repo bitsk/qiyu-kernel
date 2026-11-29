@@ -757,6 +757,14 @@
 		label = "chg_mid";
 	};
 
+	channel@4f {
+		reg = <ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "conn_therm";
+	};
+
 	channel@83 {
 		reg = <ADC5_VPH_PWR>;
 		qcom,pre-scaling = <1 3>;
