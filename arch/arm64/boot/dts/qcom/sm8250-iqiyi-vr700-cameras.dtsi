@@ -108,6 +108,7 @@
 		reg = <0x60>;
 		clocks = <&camcc CAM_CC_MCLK5_CLK>;
 		clock-names = "xclk";
+		power-domains = <&camcc TITAN_TOP_GDSC>;
 		assigned-clocks = <&camcc CAM_CC_MCLK5_CLK>;
 		assigned-clock-rates = <24000000>;
 		vdda-supply = <&cam_pair01_avdd>;
@@ -133,6 +134,7 @@
 		reg = <0x60>;
 		clocks = <&camcc CAM_CC_MCLK4_CLK>;
 		clock-names = "xclk";
+		power-domains = <&camcc TITAN_TOP_GDSC>;
 		assigned-clocks = <&camcc CAM_CC_MCLK4_CLK>;
 		assigned-clock-rates = <24000000>;
 		vdda-supply = <&cam_pair01_avdd>;
@@ -158,6 +160,7 @@
 		reg = <0x60>;
 		clocks = <&camcc CAM_CC_MCLK2_CLK>;
 		clock-names = "xclk";
+		power-domains = <&camcc TITAN_TOP_GDSC>;
 		assigned-clocks = <&camcc CAM_CC_MCLK2_CLK>;
 		assigned-clock-rates = <24000000>;
 		vdda-supply = <&cam_pair23_avdd>;
@@ -183,6 +186,7 @@
 		reg = <0x60>;
 		clocks = <&camcc CAM_CC_MCLK3_CLK>;
 		clock-names = "xclk";
+		power-domains = <&camcc TITAN_TOP_GDSC>;
 		assigned-clocks = <&camcc CAM_CC_MCLK3_CLK>;
 		assigned-clock-rates = <24000000>;
 		vdda-supply = <&cam_pair23_avdd>;

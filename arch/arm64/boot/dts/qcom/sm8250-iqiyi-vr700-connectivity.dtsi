@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/* VR700 QCA6390: stock CNSS/BT rails, GPIOs and UART6 pinmux. */
+/ {
+	qca6390-pmu {
+		compatible = "qcom,qca6390-pmu";
+		pinctrl-names = "default";
+		pinctrl-0 = <&vr700_wlan_enable &vr700_bt_enable &vr700_bt_swctrl>;
+		wlan-enable-gpios = <&tlmm 20 GPIO_ACTIVE_HIGH>;
+		bt-enable-gpios = <&tlmm 21 GPIO_ACTIVE_HIGH>;
+		swctrl-gpios = <&tlmm 124 GPIO_ACTIVE_HIGH>;
+		vddaon-supply = <&vr700_vreg_s6a>;
+		vddpmu-supply = <&vr700_vreg_s2f>;
+		vddrfa0p95-supply = <&vr700_vreg_s2f>;
+		vddrfa1p3-supply = <&vr700_vreg_s8c>;
+		vddrfa1p9-supply = <&vr700_vreg_s5a>;
+		vddpcie1p3-supply = <&vr700_vreg_s8c>;
+		vddpcie1p9-supply = <&vr700_vreg_s5a>;
+		vddio-supply = <&vreg_s4a>;
+
+		/* QCA6390 package outputs use the upstream PMU binding. */
+		regulators {
+			vr700_pmu_rfacmn: ldo0 { regulator-name = "vr700-pmu-rfacmn"; };
+			vr700_pmu_aon: ldo1 { regulator-name = "vr700-pmu-aon"; };
+			vr700_pmu_wlcx: ldo2 { regulator-name = "vr700-pmu-wlcx"; };
+			vr700_pmu_wlmx: ldo3 { regulator-name = "vr700-pmu-wlmx"; };
+			vr700_pmu_btcmx: ldo4 { regulator-name = "vr700-pmu-btcmx"; };
+			vr700_pmu_rfa0p8: ldo5 { regulator-name = "vr700-pmu-rfa0p8"; };
+			vr700_pmu_rfa1p2: ldo6 { regulator-name = "vr700-pmu-rfa1p2"; };
+			vr700_pmu_rfa1p7: ldo7 { regulator-name = "vr700-pmu-rfa1p7"; };
+			vr700_pmu_pcie0p9: ldo8 { regulator-name = "vr700-pmu-pcie0p9"; };
+			vr700_pmu_pcie1p8: ldo9 { regulator-name = "vr700-pmu-pcie1p8"; };
+		};
+	};
+};
+
+&apps_rsc {
+	regulators-0 {
+		/* Preserve the OEM host regulator limits. Connected Android Wi-Fi
+		 * uses the low end of these ranges; nominal CNSS consumer values
+		 * must not replace the PMIC registration constraints.
+		 */
+		vr700_vreg_s5a: smps5 {
+			regulator-name = "vr700-vreg-s5a";
+			regulator-min-microvolt = <1824000>;
+			regulator-max-microvolt = <2040000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+		vr700_vreg_s6a: smps6 {
+			regulator-name = "vr700-vreg-s6a";
+			regulator-min-microvolt = <600000>;
+			regulator-max-microvolt = <1128000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+		vr700_vreg_l16a: ldo16 {
+			regulator-name = "vr700-bt-asd";
+			regulator-min-microvolt = <3024000>;
+			regulator-max-microvolt = <3304000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			/* External BT antenna circuitry, separate from QCA's PMU. */
+			regulator-boot-on;
+			regulator-always-on;
+		};
+	};
+	regulators-1 {
+		vr700_vreg_s8c: smps8 {
+			regulator-name = "vr700-vreg-s8c";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1400000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+		vr700_vreg_l5c: ldo5 {
+			regulator-name = "vr700-wlan-ant-switch";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+	};
+	regulators-2 {
+		vr700_vreg_s2f: smps2 {
+			regulator-name = "vr700-vreg-s2f";
+			/* Stock PM8009 S2 constraints; Wi-Fi-connected Android
+			 * keeps 512 mV here. Do not force the nominal 950 mV
+			 * consumer value into an unsupported selector interval.
+			 */
+			regulator-min-microvolt = <512000>;
+			regulator-max-microvolt = <1100000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+};
+
+&pcie0 {
+	/delete-property/ phys;
+	/delete-property/ phy-names;
+	/delete-property/ perst-gpios;
+	/delete-property/ wake-gpios;
+	status = "okay";
+};
+
+&pcieport0 {
+	phys = <&pcie0_phy>;
+	reset-gpios = <&tlmm 79 GPIO_ACTIVE_LOW>;
+	wake-gpios = <&tlmm 81 GPIO_ACTIVE_HIGH>;
+
+	wifi@0 {
+		compatible = "pci17cb,1101";
+		reg = <0x10000 0 0 0 0>;
+		vddrfacmn-supply = <&vr700_pmu_rfacmn>;
+		vddaon-supply = <&vr700_pmu_aon>;
+		vddwlcx-supply = <&vr700_pmu_wlcx>;
+		vddwlmx-supply = <&vr700_pmu_wlmx>;
+		vddrfa0p8-supply = <&vr700_pmu_rfa0p8>;
+		vddrfa1p2-supply = <&vr700_pmu_rfa1p2>;
+		vddrfa1p7-supply = <&vr700_pmu_rfa1p7>;
+		vddpcie0p9-supply = <&vr700_pmu_pcie0p9>;
+		vddpcie1p8-supply = <&vr700_pmu_pcie1p8>;
+		qcom,calibration-variant = "iqiyi-vr700";
+	};
+};
+
+&pcie0_phy {
+	vdda-phy-supply = <&vreg_l5a>;
+	vdda-pll-supply = <&vreg_l9a>;
+	status = "okay";
+};
+
+&uart6 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&vr700_bt_uart>;
+	status = "okay";
+	bluetooth {
+		compatible = "qcom,qca6390-bt";
+		vddrfacmn-supply = <&vr700_pmu_rfacmn>;
+		vddaon-supply = <&vr700_pmu_aon>;
+		vddbtcmx-supply = <&vr700_pmu_btcmx>;
+		vddrfa0p8-supply = <&vr700_pmu_rfa0p8>;
+		vddrfa1p2-supply = <&vr700_pmu_rfa1p2>;
+		vddrfa1p7-supply = <&vr700_pmu_rfa1p7>;
+	};
+};
+
+&tlmm {
+	vr700_wlan_enable: wlan-enable-state {
+		pins = "gpio20";
+		function = "gpio";
+		drive-strength = <16>;
+		bias-pull-up;
+	};
+	vr700_bt_enable: bt-enable-state {
+		pins = "gpio21";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+	vr700_bt_swctrl: bt-swctrl-state {
+		pins = "gpio124";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+	vr700_bt_uart: bt-uart-state {
+		ctsrx-pins {
+			pins = "gpio16", "gpio19";
+			function = "qup6";
+			drive-strength = <2>;
+			bias-disable;
+		};
+		rts-pins {
+			pins = "gpio17";
+			function = "qup6";
+			drive-strength = <2>;
+			bias-pull-down;
+		};
+		tx-pins {
+			pins = "gpio18";
+			function = "qup6";
+			drive-strength = <2>;
+			bias-pull-up;
+		};
+	};
+};
