@@ -7,10 +7,9 @@
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/interconnect.h>
+#include <linux/interrupt.h>
 #include <linux/irq.h>
-#include <linux/irqchip.h>
-#include <linux/irqdesc.h>
-#include <linux/irqchip/chained_irq.h>
+#include <linux/irqdomain.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
@@ -30,6 +29,7 @@ struct msm_mdss_data {
 
 struct msm_mdss {
 	struct device *dev;
+	int irq;
 
 	void __iomem *mmio;
 	struct clk_bulk_data *clocks;
@@ -73,15 +73,14 @@ static int msm_mdss_parse_data_bus_icc_path(struct device *dev,
 	return 0;
 }
 
-static void msm_mdss_irq(struct irq_desc *desc)
+static irqreturn_t msm_mdss_irq(int irq, void *data)
 {
-	struct msm_mdss *msm_mdss = irq_desc_get_handler_data(desc);
-	struct irq_chip *chip = irq_desc_get_chip(desc);
+	struct msm_mdss *msm_mdss = data;
 	u32 interrupts;
 
-	chained_irq_enter(chip, desc);
-
 	interrupts = readl_relaxed(msm_mdss->mmio + REG_MDSS_HW_INTR_STATUS);
+	if (!interrupts)
+		return IRQ_NONE;
 
 	while (interrupts) {
 		irq_hw_number_t hwirq = fls(interrupts) - 1;
@@ -98,7 +97,7 @@ static void msm_mdss_irq(struct irq_desc *desc)
 		interrupts &= ~(1 << hwirq);
 	}
 
-	chained_irq_exit(chip, desc);
+	return IRQ_HANDLED;
 }
 
 static void msm_mdss_irq_mask(struct irq_data *irqd)
@@ -295,15 +294,11 @@ static int msm_mdss_disable(struct msm_mdss *msm_mdss)
 
 static void msm_mdss_destroy(struct msm_mdss *msm_mdss)
 {
-	struct platform_device *pdev = to_platform_device(msm_mdss->dev);
-	int irq;
-
+	free_irq(msm_mdss->irq, msm_mdss);
 	pm_runtime_suspend(msm_mdss->dev);
 	pm_runtime_disable(msm_mdss->dev);
 	irq_domain_remove(msm_mdss->irq_controller.domain);
 	msm_mdss->irq_controller.domain = NULL;
-	irq = platform_get_irq(pdev, 0);
-	irq_set_chained_handler_and_data(irq, NULL, NULL);
 }
 
 static int msm_mdss_reset(struct device *dev)
@@ -367,7 +362,6 @@ static struct msm_mdss *msm_mdss_init(struct platform_device *pdev, bool is_mdp5
 	const struct msm_mdss_data *mdss_data;
 	struct msm_mdss *msm_mdss;
 	int ret;
-	int irq;
 
 	ret = msm_mdss_reset(&pdev->dev);
 	if (ret)
@@ -410,16 +404,27 @@ static struct msm_mdss *msm_mdss_init(struct platform_device *pdev, bool is_mdp5
 
 	msm_mdss->dev = &pdev->dev;
 
-	irq = platform_get_irq(pdev, 0);
-	if (irq < 0)
-		return ERR_PTR(irq);
+	msm_mdss->irq = platform_get_irq(pdev, 0);
+	if (msm_mdss->irq < 0)
+		return ERR_PTR(msm_mdss->irq);
 
 	ret = _msm_mdss_irq_domain_add(msm_mdss);
 	if (ret)
 		return ERR_PTR(ret);
 
-	irq_set_chained_handler_and_data(irq, msm_mdss_irq,
-					 msm_mdss);
+	/*
+	 * Dispatch all MDSS children on the CPU that takes the physical IRQ.
+	 * Keep the cascade in hardirq context and leave suspend decisions to
+	 * the child IRQs, as for a chained interrupt controller.
+	 */
+	ret = request_irq(msm_mdss->irq, msm_mdss_irq,
+			  IRQF_NO_THREAD | IRQF_NO_SUSPEND,
+			  dev_name(&pdev->dev), msm_mdss);
+	if (ret) {
+		irq_domain_remove(msm_mdss->irq_controller.domain);
+		return ERR_PTR(dev_err_probe(&pdev->dev, ret,
+					     "failed to request display IRQ\n"));
+	}
 
 	pm_runtime_enable(&pdev->dev);
 
@@ -488,6 +493,7 @@ static int mdss_probe(struct platform_device *pdev)
 	ret = of_platform_populate(dev->of_node, NULL, NULL, dev);
 	if (ret) {
 		DRM_DEV_ERROR(dev, "failed to populate children devices\n");
+		of_platform_depopulate(dev);
 		msm_mdss_destroy(mdss);
 		return ret;
 	}
