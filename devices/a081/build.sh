@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 profile=${2:-default}
 case "$profile" in
     default) expected_release=7.3.0-qiyu-mix ;;
-    xr-scheduling) expected_release=7.3.0-qiyu-mix-scheduling ;;
+    xr-scheduling) expected_release=7.3.0-qiyu-mix-scheduling-memory ;;
     usb-pd-5v) expected_release=7.3.0-qiyu-mix-usb-pd5v ;;
     *) echo 'Unknown A081 build profile' >&2; exit 1 ;;
 esac
